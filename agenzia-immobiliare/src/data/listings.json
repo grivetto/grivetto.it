@@ -77,17 +77,6 @@
     "type": "Rent"
   },
   {
-    "id": "Mgra0093",
-    "title": "Appartamento in affitto a Refrancore",
-    "price": "330 €",
-    "location": "Refrancore",
-    "image": "/assets/properties/Mgra0093.jpg",
-    "link": "https://www.royalteam-immobiliare.it/it/appartamento-affitto-refrancore-4800210",
-    "area": "65",
-    "code": "Mgra0093",
-    "type": "Rent"
-  },
-  {
     "id": "Mgra0126",
     "title": "Appartamento in affitto a Asti",
     "price": "470 €",
@@ -143,17 +132,6 @@
     "type": "Sale"
   },
   {
-    "id": "Mgrv0111",
-    "title": "Appartamento in vendita a Asti",
-    "price": "50.000 €",
-    "location": "Asti",
-    "image": "/assets/properties/Mgrv0111.jpg",
-    "link": "https://www.royalteam-immobiliare.it/it/appartamento-vendita-asti-4864818",
-    "area": "79",
-    "code": "Mgrv0111",
-    "type": "Sale"
-  },
-  {
     "id": "Mgrv0009",
     "title": "Appartamento in vendita a Asti",
     "price": "69.000 €",
@@ -167,7 +145,7 @@
   {
     "id": "Mgrv0119",
     "title": "Casa singola in vendita a Castell'Alfero",
-    "price": "89.000 €",
+    "price": "87.000 €",
     "location": "Castell'Alfero",
     "image": "/assets/properties/Mgrv0119.jpg",
     "link": "https://www.royalteam-immobiliare.it/it/casa-singola-vendita-castell-alfero-4997175",
