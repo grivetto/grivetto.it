@@ -2,7 +2,7 @@ name: Daily Listings Sync and Deploy
 
 on:
   schedule:
-    - cron: '0 3 * * *' # Runs at 03:00 UTC (05:00 Italian time) every day
+    - cron: '0 21 * * *' # Runs at 21:00 UTC (23:00 Italian summer time, 22:00 winter time) every day
   workflow_dispatch: # Allows manual triggering from the Actions tab on GitHub
 
 jobs:
