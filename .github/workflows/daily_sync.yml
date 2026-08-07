@@ -42,4 +42,4 @@ jobs:
 
       - name: Deploy to FTP
         run: |
-          python deploy_site.py
+          python deploy_site_aruba.py
