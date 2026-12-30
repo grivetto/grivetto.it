@@ -5,6 +5,9 @@ on:
     - cron: '0 21 * * *' # Runs at 21:00 UTC (23:00 Italian summer time, 22:00 winter time) every day
   workflow_dispatch: # Allows manual triggering from the Actions tab on GitHub
 
+permissions:
+  contents: write
+
 jobs:
   sync-build-deploy:
     runs-on: ubuntu-latest
@@ -43,3 +46,23 @@ jobs:
       - name: Deploy to FTP
         run: |
           python deploy_site_aruba.py
+
+      - name: Keep Repository Active & Save Listings Snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add agenzia-immobiliare/src/data/listings.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(sync): update listings from Royal Team"
+            git push origin "HEAD:${{ github.ref_name }}"
+          else
+            LAST_COMMIT_TS=$(git log -1 --format=%ct)
+            NOW_TS=$(date +%s)
+            AGE_DAYS=$(( (NOW_TS - LAST_COMMIT_TS) / 86400 ))
+            echo "No listing changes. Last commit was ${AGE_DAYS} days ago."
+            if [ "$AGE_DAYS" -ge 30 ]; then
+              git commit --allow-empty -m "chore(sync): keep scheduled workflow active"
+              git push origin "HEAD:${{ github.ref_name }}"
+            fi
+          fi
