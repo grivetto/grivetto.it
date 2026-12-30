@@ -34,6 +34,7 @@ async function downloadImage(url, id) {
         const response = await axios.get(url, {
             httpsAgent: agent,
             responseType: 'arraybuffer',
+            timeout: 20000,
             headers: {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
             }
@@ -50,18 +51,20 @@ async function downloadImage(url, id) {
 async function processListings() {
     try {
         await fs.mkdir(ASSETS_DIR, { recursive: true });
-        const files = await fs.readdir(RAW_DIR);
+        const files = (await fs.readdir(RAW_DIR))
+            .filter(file => file.endsWith('.html'))
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
         let allListings = [];
 
         for (const file of files) {
-            if (!file.endsWith('.html')) continue;
-
             console.log(`Processing ${file}...`);
             const filePath = path.join(RAW_DIR, file);
             const html = await fs.readFile(filePath, 'utf-8');
             const $ = cheerio.load(html);
 
             const elements = $('.box-annuncio');
+            const sectionType = file.startsWith('vendita_') ? 'Sale' : file.startsWith('affitto_') ? 'Rent' : null;
 
             for (let i = 0; i < elements.length; i++) {
                 const el = elements[i];
@@ -81,7 +84,7 @@ async function processListings() {
                 let externalImage = '';
                 if (style) {
                     const match = style.match(/url\((.*?)\)/);
-                    if (match) externalImage = match[1];
+                    if (match) externalImage = match[1].replace(/^['"]|['"]$/g, '');
                 }
 
                 // Extract Link
@@ -101,20 +104,19 @@ async function processListings() {
 
                 if (codeText) {
                     const upperCode = codeText.toUpperCase();
-                    
+
                     // Filter: Only include Marco's listings
                     // MGRV = Sales (Vendita), MGRA = Rentals (Affitto)
                     const isMarcoSale = upperCode.startsWith('MGRV');
                     const isMarcoRent = upperCode.startsWith('MGRA');
-                    
+
                     if (!isMarcoSale && !isMarcoRent) {
                         continue; // Skip other agents' listings
                     }
 
-                    // Determine type based on code prefix
-                    const type = isMarcoSale ? 'Sale' : 'Rent';
+                    // Prefer actual Royal Team section (vendita vs affitto), fallback to code prefix
+                    const type = sectionType || (isMarcoSale ? 'Sale' : 'Rent');
 
-                    // Process all listings found
                     // Download image locally
                     const localImage = await downloadImage(externalImage, codeText);
 
@@ -127,7 +129,7 @@ async function processListings() {
                         link,
                         area,
                         code: codeText,
-                        type: type
+                        type
                     });
                 }
             }
@@ -136,11 +138,35 @@ async function processListings() {
         // Deduplicate by ID
         const uniqueListings = Array.from(new Map(allListings.map(item => [item.id, item])).values());
 
+        if (uniqueListings.length === 0) {
+            throw new Error('Zero active listings found. Aborting to avoid wiping listings.json.');
+        }
+
         console.log(`Total listings found: ${uniqueListings.length}`);
 
         await fs.mkdir(path.dirname(OUTPUT_FILE), { recursive: true });
         await fs.writeFile(OUTPUT_FILE, JSON.stringify(uniqueListings, null, 2));
         console.log(`Saved listings to ${OUTPUT_FILE}`);
+
+        // Prune orphan images of removed listings from public/assets/properties
+        const activeImageFiles = new Set(
+            uniqueListings
+                .map(item => item.image)
+                .filter(img => typeof img === 'string' && img.startsWith('/assets/properties/'))
+                .map(img => path.basename(img))
+        );
+
+        const existingAssets = await fs.readdir(ASSETS_DIR);
+        let removedCount = 0;
+        for (const asset of existingAssets) {
+            if (!activeImageFiles.has(asset)) {
+                await fs.unlink(path.join(ASSETS_DIR, asset));
+                removedCount++;
+            }
+        }
+        if (removedCount > 0) {
+            console.log(`Removed ${removedCount} orphan property image(s) from ${ASSETS_DIR}.`);
+        }
 
     } catch (error) {
         console.error('Error processing listings:', error);

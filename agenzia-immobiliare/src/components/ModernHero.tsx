@@ -1,7 +1,32 @@
 import { motion } from "framer-motion";
 import heroBg from "../assets/hero-bg.png";
+import listingsData from "../data/listings.json";
+
+const parsePrice = (price: string) => {
+    const digits = price.replace(/[^\d]/g, "");
+    return digits ? parseInt(digits, 10) : 0;
+};
+
+const getFeaturedProperty = () => {
+    const sales = listingsData.filter((item) => item.type === "Sale");
+    const prestige = sales.filter((item) =>
+        /villa|palazzo|castello/i.test(item.title)
+    );
+    const pool = prestige.length > 0 ? prestige : sales.length > 0 ? sales : listingsData;
+    return [...pool].sort((a, b) => parsePrice(b.price) - parsePrice(a.price))[0] ?? null;
+};
 
 export function ModernHero() {
+    const featured = getFeaturedProperty();
+    const featuredTitle = featured
+        ? featured.title.replace(/\s+in\s+(vendita|affitto)\s+/i, " ")
+        : "Esclusiva Selezione";
+    const featuredHref = featured?.link || "https://www.royalteam-immobiliare.it/it/immobili-in-vendita";
+    const featuredImage = featured?.image || "/assets/card-3.webp";
+    const featuredLocation = featured?.location ? `${featured.location}, Italia` : "Asti e Torino, Italia";
+    const featuredArea = featured?.area ? `${featured.area} m²` : "";
+    const featuredPrice = featured?.price || "";
+
     return (
         <section className="relative min-h-screen flex items-center pt-20 overflow-hidden">
             {/* Background with overlay */}
@@ -73,7 +98,7 @@ export function ModernHero() {
                             className="relative w-96 h-[500px] z-20"
                         >
                             <a
-href="https://www.royalteam-immobiliare.it/it/villa-vendita-oviglio-4646660"
+                                href={featuredHref}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="block w-full h-full glass-panel rounded-2xl border border-white/10 shadow-[var(--shadow-glow)] overflow-hidden transition-transform hover:scale-[1.02]"
@@ -81,8 +106,11 @@ href="https://www.royalteam-immobiliare.it/it/villa-vendita-oviglio-4646660"
                                 {/* Card Background Image */}
                                 <div className="absolute inset-0">
                                     <img
-                                        src="/assets/card-3.webp"
-                                        alt="Villa di lusso - Portfolio"
+                                        src={featuredImage}
+                                        alt={featuredTitle}
+                                        onError={(e) => {
+                                            e.currentTarget.src = "/assets/card-3.webp";
+                                        }}
                                         className="w-full h-full object-cover"
                                     />
                                     {/* Gradient Overlay for text readability */}
@@ -98,13 +126,13 @@ href="https://www.royalteam-immobiliare.it/it/villa-vendita-oviglio-4646660"
                                 </div>
 
                                 <div className="relative h-full flex flex-col justify-end p-6 z-10">
-                                    <h3 className="text-3xl font-display text-white mb-2 leading-tight">Villa a Oviglio</h3>
-                                    <p className="text-[var(--color-accent)] mb-4">Asti, Italia</p>
+                                    <h3 className="text-3xl font-display text-white mb-2 leading-tight">{featuredTitle}</h3>
+                                    <p className="text-[var(--color-accent)] mb-4">{featuredLocation}</p>
                                     <div className="flex justify-between items-center text-sm text-gray-400 border-t border-white/10 pt-4">
                                         <div className="flex items-center gap-2">
-                                            <span>500 m²</span>
+                                            <span>{featuredArea}</span>
                                         </div>
-                                        <span className="text-white font-semibold text-lg">€ 300.000</span>
+                                        <span className="text-white font-semibold text-lg">{featuredPrice}</span>
                                     </div>
                                 </div>
                             </a>
