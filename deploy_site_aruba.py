@@ -2,10 +2,10 @@ import ftplib
 import os
 import sys
 
-# Configuration
-FTP_HOST = "ftp.grivetto.it"
-FTP_USER = "6539170@aruba.it"
-FTP_PASS = "@Romeo_2030!"
+# Configuration (read from environment / GitHub Actions Secrets)
+FTP_HOST = os.environ.get("FTP_HOST") or "ftp.grivetto.it"
+FTP_USER = os.environ.get("FTP_USER") or "6539170@aruba.it"
+FTP_PASS = os.environ.get("FTP_PASS") or ""
 LOCAL_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agenzia-immobiliare", "dist")
 REMOTE_TARGET_DIR = "www.grivetto.it"
 
@@ -111,6 +111,9 @@ def upload_dir(ftp, local_dir, remote_dir):
                 print(f"Error uploading {item}: {e}")
 
 def main():
+    if not FTP_PASS:
+        print("Deployment failed: missing FTP_PASS environment variable (set FTP_PASS in GitHub Secrets).", file=sys.stderr)
+        sys.exit(1)
     try:
         print(f"Connecting to {FTP_HOST}...")
         ftp = ftplib.FTP(FTP_HOST, timeout=30)
