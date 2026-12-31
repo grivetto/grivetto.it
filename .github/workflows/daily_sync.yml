@@ -2,7 +2,9 @@ name: Daily Listings Sync and Deploy
 
 on:
   schedule:
-    - cron: '0 21 * * *' # Runs at 21:00 UTC (23:00 Italian summer time, 22:00 winter time) every day
+    # 21:00 Italian time (Europe/Rome): 19:00 UTC in summer (CEST +0200), 20:00 UTC in winter (CET +0100)
+    - cron: '0 19 * * *'
+    - cron: '0 20 * * *'
   workflow_dispatch: # Allows manual triggering from the Actions tab on GitHub
 
 permissions:
@@ -13,10 +15,34 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Check Italian Time (21:00 Europe/Rome)
+        id: schedule_gate
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "Manual run: proceeding."
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          OFFSET=$(TZ=Europe/Rome date +%z)
+          SCHEDULE="${{ github.event.schedule }}"
+          echo "Europe/Rome offset: ${OFFSET}, triggered cron: ${SCHEDULE}"
+
+          if { [ "$OFFSET" = "+0200" ] && [ "$SCHEDULE" = "0 19 * * *" ]; } || \
+             { [ "$OFFSET" = "+0100" ] && [ "$SCHEDULE" = "0 20 * * *" ]; }; then
+            echo "Matches 21:00 Europe/Rome slot: proceeding."
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Wrong DST slot for 21:00 Europe/Rome: skipping."
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout Repository
+        if: steps.schedule_gate.outputs.should_run == 'true'
         uses: actions/checkout@v7
 
       - name: Setup Node.js
+        if: steps.schedule_gate.outputs.should_run == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -24,26 +50,31 @@ jobs:
           cache-dependency-path: agenzia-immobiliare/package-lock.json
 
       - name: Install Node Dependencies
+        if: steps.schedule_gate.outputs.should_run == 'true'
         run: |
           cd agenzia-immobiliare
           npm ci
 
       - name: Sync Listings (Scrape Royal Team)
+        if: steps.schedule_gate.outputs.should_run == 'true'
         run: |
           cd agenzia-immobiliare
           npm run sync-listings
 
       - name: Build React App
+        if: steps.schedule_gate.outputs.should_run == 'true'
         run: |
           cd agenzia-immobiliare
           npm run build
 
       - name: Setup Python
+        if: steps.schedule_gate.outputs.should_run == 'true'
         uses: actions/setup-python@v7
         with:
           python-version: '3.10'
 
       - name: Deploy to FTP
+        if: steps.schedule_gate.outputs.should_run == 'true'
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
           FTP_USER: ${{ secrets.FTP_USER }}
@@ -52,6 +83,7 @@ jobs:
           python deploy_site_aruba.py
 
       - name: Keep Repository Active & Save Listings Snapshot
+        if: steps.schedule_gate.outputs.should_run == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
