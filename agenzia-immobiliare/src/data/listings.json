@@ -77,6 +77,17 @@
     "type": "Rent"
   },
   {
+    "id": "Mgra0159",
+    "title": "Appartamento in affitto a Torino",
+    "price": "400 €",
+    "location": "Torino",
+    "image": "/assets/properties/Mgra0159.jpg",
+    "link": "https://www.royalteam-immobiliare.it/it/appartamento-affitto-torino-5271509",
+    "area": "25",
+    "code": "Mgra0159",
+    "type": "Rent"
+  },
+  {
     "id": "Mgra0157",
     "title": "Appartamento in affitto a Belveglio",
     "price": "800 €",
